@@ -1,0 +1,45 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install packages
+        run: npm install
+
+      - name: Create .env file
+        shell: bash
+        run: |
+          echo "DATABASE_URL=${{ secrets.DATABASE_URL }}" >> .env
+          echo "BETTER_AUTH_SECRET=${{ secrets.BETTER_AUTH_SECRET }}" >> .env
+          echo "BETTER_AUTH_URL=http://127.0.0.1:3210" >> .env
+          echo "NEXT_PUBLIC_APP_URL=http://127.0.0.1:3210" >> .env
+
+      - name: Build the Next.js app
+        run: npm run build
+
+      - name: Package into an .exe
+        run: npx electron-builder --win portable --publish never
+
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwasthaERP-windows
+          path: dist/*.exe
+          if-no-files-found: error
