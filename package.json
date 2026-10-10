@@ -60,6 +60,6 @@
       { "from": "public", "to": "server/public" },
       { "from": ".env", "to": "server/.env" }
     ],
-    "win": { "target": "portable" }
+    "win": { "target": "nsis" }
   }
 }
