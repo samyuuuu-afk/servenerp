@@ -53,13 +53,39 @@
   "build": {
     "appId": "com.swastha.erp",
     "productName": "SwasthaERP",
-    "files": ["electron-main.js", "!node_modules"],
-    "extraResources": [
-      { "from": ".next/standalone", "to": "server" },
-      { "from": ".next/static", "to": "server/.next/static" },
-      { "from": "public", "to": "server/public" },
-      { "from": ".env", "to": "server/.env" }
+    "files": [
+      "electron-main.js",
+      "!node_modules"
     ],
-    "win": { "target": "nsis" }
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "server",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".next/static",
+        "to": "server/.next/static",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "public",
+        "to": "server/public",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": ".env",
+        "to": "server/.env"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    }
   }
 }

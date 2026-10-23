@@ -5,10 +5,11 @@ const fs = require("fs");
 const http = require("http");
 
 const PORT = "3210";
-const URL = `http://127.0.0.1:${PORT}`;
+const SITE = `http://127.0.0.1:${PORT}`;
 let server;
 let win;
 let quitting = false;
+let output = "";
 
 function loadEnv(file) {
   const env = {};
@@ -25,7 +26,7 @@ function loadEnv(file) {
 function waitForServer(cb, onTimeout, tries = 0) {
   if (tries > 120) return onTimeout();
   http
-    .get(URL, (res) => {
+    .get(SITE, (res) => {
       res.resume();
       cb();
     })
@@ -38,9 +39,6 @@ app.on("before-quit", () => {
 });
 
 app.whenReady().then(() => {
-  const logFile = path.join(app.getPath("userData"), "server.log");
-  const logStream = fs.createWriteStream(logFile, { flags: "w" });
-
   win = new BrowserWindow({ width: 1280, height: 800 });
   win.loadURL(
     "data:text/html;charset=utf-8," +
@@ -50,7 +48,17 @@ app.whenReady().then(() => {
   );
 
   const dir = path.join(process.resourcesPath, "server");
-  server = fork(path.join(dir, "server.js"), [], {
+  const serverJs = path.join(dir, "server.js");
+  const hasNext = fs.existsSync(path.join(dir, "node_modules", "next"));
+
+  if (!fs.existsSync(serverJs)) {
+    const found = fs.existsSync(dir) ? fs.readdirSync(dir).join(", ") : "(folder missing)";
+    dialog.showErrorBox("ERP files missing", `server.js not found in:\n${dir}\n\nFound: ${found}`);
+    app.quit();
+    return;
+  }
+
+  server = fork(serverJs, [], {
     cwd: dir,
     silent: true,
     env: {
@@ -61,25 +69,22 @@ app.whenReady().then(() => {
       NODE_ENV: "production",
     },
   });
-  server.stdout.pipe(logStream);
-  server.stderr.pipe(logStream);
+  server.stdout.on("data", (d) => (output += d.toString()));
+  server.stderr.on("data", (d) => (output += d.toString()));
 
   server.on("exit", (code) => {
     if (quitting) return;
     dialog.showErrorBox(
       "ERP server stopped",
-      `The server stopped (code ${code}).\n\nDetails are in:\n${logFile}`
+      `Exit code ${code}. next module present: ${hasNext}\n\nLast output:\n${output.slice(-1500)}`
     );
     app.quit();
   });
 
   waitForServer(
-    () => win.loadURL(URL),
+    () => win.loadURL(SITE),
     () => {
-      dialog.showErrorBox(
-        "ERP did not start",
-        `The server did not start within 60 seconds.\n\nDetails are in:\n${logFile}`
-      );
+      dialog.showErrorBox("ERP did not start", `No response after 60 seconds.\n\nLast output:\n${output.slice(-1500)}`);
       app.quit();
     }
   );
